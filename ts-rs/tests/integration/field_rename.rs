@@ -23,3 +23,22 @@ fn test() {
         assert_eq!(Rename::inline(&cfg), "{ a: string, bb: number, }")
     }
 }
+
+#[test]
+#[cfg(feature = "serde-compat")]
+fn empty_field_name() {
+    #[derive(TS, serde::Serialize)]
+    struct EmptyKey {
+        #[serde(rename = "")]
+        value: i32,
+    }
+
+    assert_eq!(
+        serde_json::to_string(&EmptyKey { value: 42 }).unwrap(),
+        r#"{"":42}"#
+    );
+    assert_eq!(
+        EmptyKey::decl(&Config::from_env()),
+        r#"type EmptyKey = { "": number, };"#
+    );
+}
