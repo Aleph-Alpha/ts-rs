@@ -2,6 +2,20 @@
 
 use ts_rs::{Config, TS};
 
+#[test]
+fn camel_case_unicode_field() {
+    #[derive(TS)]
+    #[ts(rename_all = "camelCase")]
+    struct Weather {
+        état_actuel: String,
+    }
+
+    assert_eq!(
+        Weather::inline(&Config::from_env()),
+        "{ étatActuel: string, }"
+    );
+}
+
 #[derive(TS)]
 #[cfg_attr(feature = "serde-compat", derive(serde::Serialize, serde::Deserialize))]
 struct Rename {
