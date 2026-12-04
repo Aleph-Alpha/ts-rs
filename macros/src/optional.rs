@@ -79,9 +79,13 @@ pub fn apply(
         (_, Optional::Optional { nullable }) => (
             parse_quote!(true),
             if nullable {
-                field_ty.clone()
+                // expression that evaluates to Option<T>,
+                // but fails to compile if `field_ty` is not an `Option`.
+                parse_quote_spanned! {
+                    span => <#field_ty as #crate_rename::IsOption>::Outer
+                }
             } else {
-                // expression that evaluates to the the Option's inner type,
+                // expression that evaluates to the type T of Option<T>,
                 // but fails to compile if `field_ty` is not an `Option`.
                 parse_quote_spanned! {
                     span => <#field_ty as #crate_rename::IsOption>::Inner
