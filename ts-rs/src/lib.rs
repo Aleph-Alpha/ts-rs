@@ -739,10 +739,12 @@ impl Config {
     label = "`#[ts(optional)]` is not allowed on field of type {Self}"
 )]
 pub trait IsOption {
+    type Outer;
     type Inner;
 }
 
 impl<T> IsOption for Option<T> {
+    type Outer = Self;
     type Inner = T;
 }
 
