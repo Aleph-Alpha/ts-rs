@@ -60,8 +60,11 @@ impl Inflection {
             Inflection::Lower => string.to_lowercase(),
             Inflection::Upper => string.to_uppercase(),
             Inflection::Camel => {
-                let pascal = Inflection::apply(Inflection::Pascal, string);
-                pascal[..1].to_ascii_lowercase() + &pascal[1..]
+                let mut pascal = Inflection::apply(Inflection::Pascal, string);
+                if let Some(first) = pascal.get_mut(..1) {
+                    first.make_ascii_lowercase();
+                }
+                pascal
             }
             Inflection::Snake => {
                 let mut s = String::new();
