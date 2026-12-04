@@ -122,12 +122,12 @@ pub fn raw_name_to_ts_field(value: String) -> String {
         .chars()
         .all(|c| c.is_alphanumeric() || c == '_' || c == '$');
 
-    let does_not_start_with_digit = value
+    let valid_start = value
         .chars()
         .next()
-        .map_or(true, |first| !first.is_numeric());
+        .is_some_and(|first| !first.is_numeric());
 
-    let valid = valid_chars && does_not_start_with_digit;
+    let valid = valid_chars && valid_start;
 
     if valid {
         value
