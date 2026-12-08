@@ -1218,7 +1218,7 @@ pub fn format_docs(docs: &[&str]) -> String {
         [] => String::new(),
 
         // Multi-line block doc comment (/** ... */)
-        [doc] if doc.contains('\n') => format!("/**{doc}*/\n"),
+        [doc] if doc.contains('\n') => format!("/**{}*/\n", escape_jsdoc(doc)),
 
         // Regular doc comment(s) (///) or single line block doc comment
         _ => {
@@ -1227,7 +1227,7 @@ pub fn format_docs(docs: &[&str]) -> String {
 
             while let Some(line) = lines.next() {
                 buffer.push_str(" *");
-                buffer.push_str(line);
+                buffer.push_str(&escape_jsdoc(line));
 
                 if lines.peek().is_some() {
                     buffer.push('\n');
@@ -1237,4 +1237,8 @@ pub fn format_docs(docs: &[&str]) -> String {
             buffer
         }
     }
+}
+
+fn escape_jsdoc(text: &str) -> String {
+    text.replace("*/", "*\\/")
 }
