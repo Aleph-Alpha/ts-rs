@@ -2,6 +2,7 @@
 ### Breaking
 ### Features
 ### Fixes
+- Fix invalid TypeScript generated for maps with `bool` keys, which are now translated to `{ [key in "true" | "false"]?: V }` ([#517](https://github.com/Aleph-Alpha/ts-rs/issues/517))
 
 # 12.0.0
 ### Breaking
