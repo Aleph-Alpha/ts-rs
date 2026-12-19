@@ -88,3 +88,28 @@ fn with_custom_types() {
         r#"{ [key in "Foo" | "Bar"]?: string }"#
     );
 }
+
+#[derive(TS)]
+#[ts(export, export_to = "hashmap/")]
+struct BoolKeys {
+    hash_map: HashMap<bool, u32>,
+    btree_map: BTreeMap<bool, u32>,
+}
+
+#[test]
+#[allow(deprecated)] // `with_v11_hashmap`
+fn bool_keys() {
+    let cfg = Config::from_env();
+    assert_eq!(
+        BoolKeys::decl(&cfg),
+        r#"type BoolKeys = { hash_map: { [key in "true" | "false"]?: number }, btree_map: { [key in "true" | "false"]?: number }, };"#
+    );
+    assert_eq!(
+        HashMap::<bool, u32>::inline(&cfg),
+        r#"{ [key in "true" | "false"]?: number }"#
+    );
+    assert_eq!(
+        HashMap::<bool, u32>::name(&Config::default().with_v11_hashmap()),
+        r#"{ [key in "true" | "false"]?: number }"#
+    );
+}

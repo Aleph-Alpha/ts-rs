@@ -402,6 +402,9 @@ pub trait TS {
     #[doc(hidden)]
     const IS_ENUM: bool = false;
 
+    #[doc(hidden)]
+    const IS_BOOL: bool = false;
+
     /// JSDoc comment to describe this type in TypeScript - when `TS` is derived, docs are
     /// automatically read from your doc comments or `#[doc = ".."]` attributes
     fn docs() -> Option<String> {
@@ -681,6 +684,7 @@ impl Config {
 
     /// When enabled, `HashMap<K, V>` and similar types will always be translated to `{ [key in K]?: V }`.  
     /// Normally, with this option disabled, `{ [key in K]: V }` is generated instead, unless the key `K` is an enum.  
+    /// In either case, `bool` keys are translated to `{ [key in "true" | "false"]?: V }`, matching serde_json.  
     /// This option is only intended to aid migration and will be removed in a future release.
     ///
     /// Default: disabled
@@ -1005,6 +1009,26 @@ impl<T: TS, const N: usize> TS for [T; N] {
     }
 }
 
+/// Formats the TypeScript type of a map with keys `K`, given the already-formatted key and value
+/// types.
+///
+/// `bool` keys are serialized by serde_json as the strings `"true"` and `"false"`, and `boolean`
+/// is not a valid key type in a mapped type, so they are spelled as `"true" | "false"` instead.
+fn format_map<K: TS + ?Sized>(cfg: &Config, key: String, value: String) -> String {
+    let optional = K::IS_ENUM || K::IS_BOOL || cfg.use_v11_hashmap;
+    let key = if K::IS_BOOL {
+        String::from(r#""true" | "false""#)
+    } else {
+        key
+    };
+    format!(
+        "{{ [key in {}]{}: {} }}",
+        key,
+        if optional { "?" } else { "" },
+        value,
+    )
+}
+
 impl<K: TS, V: TS, H> TS for HashMap<K, V, H> {
     type WithoutGenerics = HashMap<Dummy, Dummy>;
     type OptionInnerType = Self;
@@ -1014,23 +1038,11 @@ impl<K: TS, V: TS, H> TS for HashMap<K, V, H> {
     }
 
     fn name(cfg: &Config) -> String {
-        let optional = K::IS_ENUM || cfg.use_v11_hashmap;
-        format!(
-            "{{ [key in {}]{}: {} }}",
-            K::name(cfg),
-            if optional { "?" } else { "" },
-            V::name(cfg),
-        )
+        format_map::<K>(cfg, K::name(cfg), V::name(cfg))
     }
 
     fn inline(cfg: &Config) -> String {
-        let optional = K::IS_ENUM || cfg.use_v11_hashmap;
-        format!(
-            "{{ [key in {}]{}: {} }}",
-            K::inline(cfg),
-            if optional { "?" } else { "" },
-            V::inline(cfg),
-        )
+        format_map::<K>(cfg, K::inline(cfg), V::inline(cfg))
     }
 
     fn visit_dependencies(v: &mut impl TypeVisitor)
@@ -1164,10 +1176,24 @@ impl_primitives! {
     u16, i16, NonZeroU16, NonZeroI16,
     u32, i32, NonZeroU32, NonZeroI32,
     usize, isize, NonZeroUsize, NonZeroIsize, f32, f64 => "number",
-    bool => "boolean",
     char, Path, PathBuf, String, str,
     Ipv4Addr, Ipv6Addr, IpAddr, SocketAddrV4, SocketAddrV6, SocketAddr => "string",
     () => "null"
+}
+
+impl TS for bool {
+    type WithoutGenerics = Self;
+    type OptionInnerType = Self;
+
+    const IS_BOOL: bool = true;
+
+    fn name(_: &Config) -> String {
+        String::from("boolean")
+    }
+
+    fn inline(cfg: &Config) -> String {
+        <Self as TS>::name(cfg)
+    }
 }
 
 impl_large_integers! {
